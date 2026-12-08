@@ -8,7 +8,7 @@ PID::PID(double kp, double ki, double kd,
       ki_(ki),
       kd_(kd),
       integral_(0.0),
-      previousMeasurement_(0.0),
+      previousError_(0.0),
       firstCalculation_(true),
       minOutput_(minOutput),
       maxOutput_(maxOutput)
@@ -26,11 +26,10 @@ double PID::calculate(double setpoint, double measurement, double dt)
     // Proportional term
     double p = kp_ * error;
 
-    // Derivative on measurement (avoids derivative kick)
+    // Derivative on error
     double d = 0.0;
-
     if (!firstCalculation_)
-        d = -kd_ * (measurement - previousMeasurement_) / dt;
+        d = kd_ * (error - previousError_) / dt;
 
     // Candidate integral term
     double newIntegral = integral_ + error * dt;
@@ -39,8 +38,7 @@ double PID::calculate(double setpoint, double measurement, double dt)
     double output = p + i + d;
 
     // Conditional integration anti-windup
-    if (!((output > maxOutput_ && error * ki_ > 0.0) ||
-          (output < minOutput_ && error * ki_ < 0.0)))
+    if (!((output > maxOutput_ && error * ki_ > 0.0) || (output < minOutput_ && error * ki_ < 0.0)))
     {
         integral_ = newIntegral;
     }
@@ -50,8 +48,8 @@ double PID::calculate(double setpoint, double measurement, double dt)
 
     output = std::clamp(output, minOutput_, maxOutput_);
 
-    // Save current measurement
-    previousMeasurement_ = measurement;
+    // Save current error
+    previousError_ = error;
     firstCalculation_ = false;
 
     return output;
@@ -76,6 +74,6 @@ void PID::setOutputLimits(double minOutput, double maxOutput)
 void PID::reset()
 {
     integral_ = 0.0;
-    previousMeasurement_ = 0.0;
+    previousError_ = 0.0;
     firstCalculation_ = true;
 }

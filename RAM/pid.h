@@ -25,7 +25,7 @@ private:
     double kd_;
 
     double integral_;
-    double previousMeasurement_;
+    double previousError_;
     bool firstCalculation_;
 
     double minOutput_;

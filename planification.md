@@ -13,8 +13,8 @@
 +---------------------------------------------+-------------+----------+-------------+----------------------+
 | Implement Scale functionality and test      | Nov 30      | A faire  |             |                      |
 | communication                               |             |          |             |                      |
-+---------------------------------------------|             |          |             |                      |
-| Implement Power Meter and test              |             |          |             |                      |
++---------------------------------------------|-------------+----------+-------------+----------------------+
+| Implement Power Meter and test              | Nov 30      | DONE     |    07 Dec   |                      |
 | communication                               |             |          |             |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
 | Implement RAM basic functionality           | Nov 30      | DONE     |    Nov 23   |                      |
@@ -23,10 +23,46 @@
 +---------------------------------------------+-------------+----------+-------------+----------------------+
 | Implement Mixer and test communication      | Dec 07      | A faire  |             |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
-| Implement Vacuum and test communication     | Dec 10      | A faire  |             |                      |
+| Implement Website Alarms                    |             | A faire  |             |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
-| FINAL DEADLINE                              | Dec 11      |          |             |                      |
+| Implement Website Camera                    |             | A faire  |             |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
+| Implement Website Mixer                     |             | A faire  |             |                      |
++---------------------------------------------+-------------+----------+-------------+----------------------+
+| Implement Website Journal                   |             | A faire  |             |                      |
++---------------------------------------------+-------------+----------+-------------+----------------------+
+| FINAL DEADLINE                              |             |          |             |                      |
++---------------------------------------------+-------------+----------+-------------+----------------------+
+
+
+MODBUS FRAMES
+
+READ REQUEST ==> [ID] [Function Code] [Starting Register] [Number of Registers] [CRC]
+Example:
+[0x01]           [0x03]               [0x03][0x1A]            [0x00][x02]           [0xE5][0x88]
+ (ID)   (Read Multiple Registers)  (Starting Register)        (2 Registers)             (CRC)
+
+READ ANSWER ==> [ID] [Function Code] [Number of Data Bytes] [Data] [CRC]
+Example:
+[0x01]          [0x03]                 [0x04]       [0x43][0x70][0x00][0x00]    [0xE5][0x88]
+ (ID)   (Read Multiple Registers)     (4 Bytes)            (Data)                 (CRC)
+
+One Register = 16 Bits (2 Bytes)
+
+chmod +x ~/OpenModSim.AppImage && ~/OpenModSim.AppImage --appimage-extract-and-run //open modSim
+
+socat -d -d pty,link=/tmp/ttyPower,raw,echo=0 tcp:127.0.0.1:1502 //Create virtual port for Modbus Test 127.0.0.1 ServicePort = 1502
+
+Measurement	                    Starting offset	     Decmial Offset       Address
+
+Voltage A–B (Vab)	                0x031A                 794             400794
+Voltage A–neutral (Van)	            0x0314	               788             400788
+Voltage B–neutral (Vbn)	            0x0316	               790             400790
+Current A (Ia)	                    0x0320	               800             400800
+Current B (Ib)	                    0x0322	               802             400802
+Total active power	                0x0302	               770             400770
+Total net energy	                0x0300	               768             400768
+System power factor	                0x030E	               782             400782
 
 
 function doc
@@ -74,7 +110,7 @@ Index	    Valve	        Command
 3	        Cold water	    Valve::ColdWater
 
 cd ~/documents/PFI
-socat pty,link=/tmp/ttyRAM,raw,echo=0 tcp:172.28.176.1:5100
-
+socat pty,link=/tmp/ttyRAM,raw,echo=0 tcp:172.28.176.1:5100//laptop sim
+socat pty,link=/tmp/ttyRAM,raw,echo=0 tcp:172.24.48.1:5100//pc sim
 cmake --build build
 ./build/RAM
