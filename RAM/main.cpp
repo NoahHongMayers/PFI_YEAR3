@@ -174,31 +174,6 @@ int main()
 
     // lambda function to publish values only when they change
     auto lastCalculation = std::chrono::steady_clock::now();
-    std::map<std::string, std::string> lastPublishedValues;
-    auto publishIfChanged = [&lastPublishedValues](MQTTClient &mqtt, const std::string &topic, const std::string &value)
-    {
-        auto lastValue = lastPublishedValues.find(topic);
-        if (lastValue == lastPublishedValues.end() || lastValue->second != value)
-        {
-            if (mqtt.publish(topic, value))
-                lastPublishedValues[topic] = value;
-        }
-    };
-    // lambda function to publish alarms only when they become active
-    auto publishAlarm = [&lastPublishedValues](
-                            MQTTClient &mqtt, const std::string &topic, bool active)
-    {
-        if (!active)
-        {
-            lastPublishedValues.erase(topic);
-            return;
-        }
-        if (lastPublishedValues.find(topic) == lastPublishedValues.end())
-        {
-            if (mqtt.publish(topic, "ON", true))
-                lastPublishedValues[topic] = "ON";
-        }
-    };
 
     printf("\033[?1049h\033[2J"); // Enter and clear alternate screen
     printf("\033[?25l");          // Hide cursor
@@ -439,25 +414,25 @@ int main()
 
             if (mqtt.requestRecieved())
             {
-                lastPublishedValues.clear(); // Clear last published values to force re-publishing all values
+                mqtt.resetPublishedValues();
             }
 
-            publishIfChanged(mqtt, "RAM/PANNEAU/ETATS/NIVGB", std::to_string(static_cast<int>(largeLevel)));   // NIVG
-            publishIfChanged(mqtt, "RAM/PANNEAU/ETATS/NIVPB", std::to_string(static_cast<int>(smallLevel)));   // NIVPB
-            publishIfChanged(mqtt, "RAM/PANNEAU/ETATS/TMPPB", std::to_string(static_cast<int>(temperature)));  // TMPPB
-            publishIfChanged(mqtt, "RAM/PANNEAU/ETATS/VALVEGB", std::to_string(static_cast<int>(largeValve))); // VALVEGB
-            publishIfChanged(mqtt, "RAM/PANNEAU/ETATS/VALVEPB", std::to_string(static_cast<int>(smallValve))); // VALVEPB
-            publishIfChanged(mqtt, "RAM/PANNEAU/ETATS/VALVEEC", std::to_string(static_cast<int>(hotValve)));   // VALVEEC
-            publishIfChanged(mqtt, "RAM/PANNEAU/ETATS/VALVEEF", std::to_string(static_cast<int>(coldValve)));  // VALVEEF
-            publishIfChanged(mqtt, "RAM/PANNEAU/ETATS/VALVEEEC", hotValveOpen ? "on" : "off");                 // VALVEEEC
-            publishIfChanged(mqtt, "RAM/PANNEAU/ETATS/VALVEEEF", coldValveOpen ? "on" : "off");                // VALVEEEF
-            publishIfChanged(mqtt, "RAM/PANNEAU/ETATS/POMPE", pumpOn ? "on" : "off");                          // POMPE
-            publishIfChanged(mqtt, "RAM/PANNEAU/ETATS/MODE", mode == Mode::Auto ? "auto" : "manuel");          // MODE
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/NIVGB", std::to_string(static_cast<int>(largeLevel)));   // NIVG
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/NIVPB", std::to_string(static_cast<int>(smallLevel)));   // NIVPB
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/TMPPB", std::to_string(static_cast<int>(temperature)));  // TMPPB
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEGB", std::to_string(static_cast<int>(largeValve))); // VALVEGB
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEPB", std::to_string(static_cast<int>(smallValve))); // VALVEPB
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEEC", std::to_string(static_cast<int>(hotValve)));   // VALVEEC
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEEF", std::to_string(static_cast<int>(coldValve)));  // VALVEEF
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEEEC", hotValveOpen ? "on" : "off");                 // VALVEEEC
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEEEF", coldValveOpen ? "on" : "off");                // VALVEEEF
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/POMPE", pumpOn ? "on" : "off");                          // POMPE
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/MODE", mode == Mode::Auto ? "auto" : "manuel");          // MODE
 
-            publishAlarm(mqtt, "RAM/ALARMES/ETATS/ALR_GB_OVF", largeOverflowAlarmActive);
-            publishAlarm(mqtt, "RAM/ALARMES/ETATS/ALR_PB_OVF", smallOverflowAlarmActive);
-            publishAlarm(mqtt, "RAM/ALARMES/ETATS/ALR_GB_NIV_MAX", largeMaximumAlarmActive);
-            publishAlarm(mqtt, "RAM/ALARMES/ETATS/ALR_PB_NIV_MAX", smallMaximumAlarmActive);
+            mqtt.publishAlarmWhenActive("RAM/ALARMES/ETATS/ALR_GB_OVF", largeOverflowAlarmActive);
+            mqtt.publishAlarmWhenActive("RAM/ALARMES/ETATS/ALR_PB_OVF", smallOverflowAlarmActive);
+            mqtt.publishAlarmWhenActive("RAM/ALARMES/ETATS/ALR_GB_NIV_MAX", largeMaximumAlarmActive);
+            mqtt.publishAlarmWhenActive("RAM/ALARMES/ETATS/ALR_PB_NIV_MAX", smallMaximumAlarmActive);
 
             // Actual elapsed time between successful readings
             auto now = std::chrono::steady_clock::now();
@@ -616,8 +591,7 @@ int main()
             printf("Read error: %s\n", panel.lastError());
         fflush(stdout);
 
-        std::this_thread::sleep_for(
-            std::chrono::milliseconds(100));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 
     // ===== CLEANUP =====

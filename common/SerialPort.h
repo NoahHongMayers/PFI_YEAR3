@@ -32,7 +32,7 @@ public:
     // chemin : "/dev/ttyUSB0" sur le panneau, "/tmp/ttyRAM" vers le simulateur (socat).
     // bauds  : 1200 à 230400. parite : 'N', 'E' (paire) ou 'O' (impaire). 8 bits, 1 arrêt.
     // false si le port n'existe pas, est refusé (groupe dialout) ou déjà pris.
-    bool open(const char* chemin, int bauds, char parite = 'N');
+    bool open(const char* chemin, int bauds, char parite = 'N', int bits = 8);
     void close();
     bool isOpen() const;
     const char* lastError() const;   // la raison du dernier échec

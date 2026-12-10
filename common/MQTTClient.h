@@ -4,6 +4,7 @@
 #include <mosquitto.h>
 #include <string>
 #include <queue>
+#include <map>
 
 struct AlarmSettings
 {
@@ -36,6 +37,8 @@ private:
     bool newAlarmSettings = false;
     // MQTT callbacks...
 
+    std::map<std::string, std::string> lastPublishedValues;
+
     AlarmSettings alarms{};
 
 public:
@@ -55,7 +58,13 @@ public:
 
     bool getCommand(std::string &command);
 
+    void publishIfChanged(const std::string &topic, const std::string &value);
+
+    void publishAlarmWhenActive(const std::string &topic, bool active);
+
     bool getAlarms(AlarmSettings &settings);
+
+    void resetPublishedValues();
 
     bool requestRecieved();
 };

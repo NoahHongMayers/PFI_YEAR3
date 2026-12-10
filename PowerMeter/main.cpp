@@ -47,17 +47,6 @@ int main()
     Modbus modbus;
     MQTTClient::getInstance().connect("192.168.0.61", 1883); // broker --> "192.168.0.61", 1883
 
-    std::map<std::string, std::string> lastPublishedValues;
-    auto publishIfChanged = [&lastPublishedValues](MQTTClient &mqtt, const std::string &topic, const std::string &value)
-    {
-        auto lastValue = lastPublishedValues.find(topic);
-        if (lastValue == lastPublishedValues.end() || lastValue->second != value)
-        {
-            if (mqtt.publish(topic, value))
-                lastPublishedValues[topic] = value;
-        }
-    };
-
     float Vab = 0, Van = 0, Vbn = 0;
     float Ia = 0, Ib = 0;
     float activePower = 0, energy = 0, powerFactor = 0;
@@ -109,17 +98,17 @@ int main()
 
         if (mqtt.requestRecieved())
         {
-            lastPublishedValues.clear(); // Clear last published values to force re-publishing all values
+            mqtt.resetPublishedValues(); // Clear last published values to force re-publishing all values
         }
 
-        publishIfChanged(mqtt, "RAM/POWERMETER/ETATS/VAN", formatValue(Van));        // VAN
-        publishIfChanged(mqtt, "RAM/POWERMETER/ETATS/VBN", formatValue(Vbn));        // VBN
-        publishIfChanged(mqtt, "RAM/POWERMETER/ETATS/VAB", formatValue(Vab));        // VAB
-        publishIfChanged(mqtt, "RAM/POWERMETER/ETATS/IA", formatValue(Ia));          // IA
-        publishIfChanged(mqtt, "RAM/POWERMETER/ETATS/IB", formatValue(Ib));          // IB
-        publishIfChanged(mqtt, "RAM/POWERMETER/ETATS/KW", formatValue(activePower)); // KW
-        publishIfChanged(mqtt, "RAM/POWERMETER/ETATS/KWH", formatValue(energy));     // KWH
-        publishIfChanged(mqtt, "RAM/POWERMETER/ETATS/FP", formatValue(powerFactor)); // FP
+        mqtt.publishIfChanged("RAM/POWERMETER/ETATS/VAN", formatValue(Van));        // VAN
+        mqtt.publishIfChanged("RAM/POWERMETER/ETATS/VBN", formatValue(Vbn));        // VBN
+        mqtt.publishIfChanged("RAM/POWERMETER/ETATS/VAB", formatValue(Vab));        // VAB
+        mqtt.publishIfChanged("RAM/POWERMETER/ETATS/IA", formatValue(Ia));          // IA
+        mqtt.publishIfChanged("RAM/POWERMETER/ETATS/IB", formatValue(Ib));          // IB
+        mqtt.publishIfChanged("RAM/POWERMETER/ETATS/KW", formatValue(activePower)); // KW
+        mqtt.publishIfChanged("RAM/POWERMETER/ETATS/KWH", formatValue(energy));     // KWH
+        mqtt.publishIfChanged("RAM/POWERMETER/ETATS/FP", formatValue(powerFactor)); // FP
 
         std::fflush(stdout);
     }

@@ -168,19 +168,6 @@ power/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/power.dir/build.make CMakeFiles/power.dir/build
 .PHONY : power/fast
 
-#=============================================================================
-# Target rules for targets named vaccum
-
-# Build rule for target.
-vaccum: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 vaccum
-.PHONY : vaccum
-
-# fast build rule for target.
-vaccum/fast:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/vaccum.dir/build.make CMakeFiles/vaccum.dir/build
-.PHONY : vaccum/fast
-
 Mixer/main.o: Mixer/main.cpp.o
 .PHONY : Mixer/main.o
 
@@ -228,6 +215,30 @@ PowerMeter/main.s: PowerMeter/main.cpp.s
 PowerMeter/main.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/power.dir/build.make CMakeFiles/power.dir/PowerMeter/main.cpp.s
 .PHONY : PowerMeter/main.cpp.s
+
+PowerMeter/modbus.o: PowerMeter/modbus.cpp.o
+.PHONY : PowerMeter/modbus.o
+
+# target to build an object file
+PowerMeter/modbus.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/power.dir/build.make CMakeFiles/power.dir/PowerMeter/modbus.cpp.o
+.PHONY : PowerMeter/modbus.cpp.o
+
+PowerMeter/modbus.i: PowerMeter/modbus.cpp.i
+.PHONY : PowerMeter/modbus.i
+
+# target to preprocess a source file
+PowerMeter/modbus.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/power.dir/build.make CMakeFiles/power.dir/PowerMeter/modbus.cpp.i
+.PHONY : PowerMeter/modbus.cpp.i
+
+PowerMeter/modbus.s: PowerMeter/modbus.cpp.s
+.PHONY : PowerMeter/modbus.s
+
+# target to generate assembly for a file
+PowerMeter/modbus.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/power.dir/build.make CMakeFiles/power.dir/PowerMeter/modbus.cpp.s
+.PHONY : PowerMeter/modbus.cpp.s
 
 RAM/main.o: RAM/main.cpp.o
 .PHONY : RAM/main.o
@@ -301,36 +312,13 @@ Scale/main.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/scale.dir/build.make CMakeFiles/scale.dir/Scale/main.cpp.s
 .PHONY : Scale/main.cpp.s
 
-Vaccum/main.o: Vaccum/main.cpp.o
-.PHONY : Vaccum/main.o
-
-# target to build an object file
-Vaccum/main.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/vaccum.dir/build.make CMakeFiles/vaccum.dir/Vaccum/main.cpp.o
-.PHONY : Vaccum/main.cpp.o
-
-Vaccum/main.i: Vaccum/main.cpp.i
-.PHONY : Vaccum/main.i
-
-# target to preprocess a source file
-Vaccum/main.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/vaccum.dir/build.make CMakeFiles/vaccum.dir/Vaccum/main.cpp.i
-.PHONY : Vaccum/main.cpp.i
-
-Vaccum/main.s: Vaccum/main.cpp.s
-.PHONY : Vaccum/main.s
-
-# target to generate assembly for a file
-Vaccum/main.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/vaccum.dir/build.make CMakeFiles/vaccum.dir/Vaccum/main.cpp.s
-.PHONY : Vaccum/main.cpp.s
-
 common/Keyboard.o: common/Keyboard.cpp.o
 .PHONY : common/Keyboard.o
 
 # target to build an object file
 common/Keyboard.cpp.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/RAM.dir/build.make CMakeFiles/RAM.dir/common/Keyboard.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/mixer.dir/build.make CMakeFiles/mixer.dir/common/Keyboard.cpp.o
 .PHONY : common/Keyboard.cpp.o
 
 common/Keyboard.i: common/Keyboard.cpp.i
@@ -339,6 +327,7 @@ common/Keyboard.i: common/Keyboard.cpp.i
 # target to preprocess a source file
 common/Keyboard.cpp.i:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/RAM.dir/build.make CMakeFiles/RAM.dir/common/Keyboard.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/mixer.dir/build.make CMakeFiles/mixer.dir/common/Keyboard.cpp.i
 .PHONY : common/Keyboard.cpp.i
 
 common/Keyboard.s: common/Keyboard.cpp.s
@@ -347,7 +336,41 @@ common/Keyboard.s: common/Keyboard.cpp.s
 # target to generate assembly for a file
 common/Keyboard.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/RAM.dir/build.make CMakeFiles/RAM.dir/common/Keyboard.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/mixer.dir/build.make CMakeFiles/mixer.dir/common/Keyboard.cpp.s
 .PHONY : common/Keyboard.cpp.s
+
+common/MQTTClient.o: common/MQTTClient.cpp.o
+.PHONY : common/MQTTClient.o
+
+# target to build an object file
+common/MQTTClient.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/RAM.dir/build.make CMakeFiles/RAM.dir/common/MQTTClient.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/mixer.dir/build.make CMakeFiles/mixer.dir/common/MQTTClient.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/scale.dir/build.make CMakeFiles/scale.dir/common/MQTTClient.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/power.dir/build.make CMakeFiles/power.dir/common/MQTTClient.cpp.o
+.PHONY : common/MQTTClient.cpp.o
+
+common/MQTTClient.i: common/MQTTClient.cpp.i
+.PHONY : common/MQTTClient.i
+
+# target to preprocess a source file
+common/MQTTClient.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/RAM.dir/build.make CMakeFiles/RAM.dir/common/MQTTClient.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/mixer.dir/build.make CMakeFiles/mixer.dir/common/MQTTClient.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/scale.dir/build.make CMakeFiles/scale.dir/common/MQTTClient.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/power.dir/build.make CMakeFiles/power.dir/common/MQTTClient.cpp.i
+.PHONY : common/MQTTClient.cpp.i
+
+common/MQTTClient.s: common/MQTTClient.cpp.s
+.PHONY : common/MQTTClient.s
+
+# target to generate assembly for a file
+common/MQTTClient.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/RAM.dir/build.make CMakeFiles/RAM.dir/common/MQTTClient.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/mixer.dir/build.make CMakeFiles/mixer.dir/common/MQTTClient.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/scale.dir/build.make CMakeFiles/scale.dir/common/MQTTClient.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/power.dir/build.make CMakeFiles/power.dir/common/MQTTClient.cpp.s
+.PHONY : common/MQTTClient.cpp.s
 
 common/Panneau.o: common/Panneau.cpp.o
 .PHONY : common/Panneau.o
@@ -379,6 +402,9 @@ common/SerialPort.o: common/SerialPort.cpp.o
 # target to build an object file
 common/SerialPort.cpp.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/RAM.dir/build.make CMakeFiles/RAM.dir/common/SerialPort.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/mixer.dir/build.make CMakeFiles/mixer.dir/common/SerialPort.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/scale.dir/build.make CMakeFiles/scale.dir/common/SerialPort.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/power.dir/build.make CMakeFiles/power.dir/common/SerialPort.cpp.o
 .PHONY : common/SerialPort.cpp.o
 
 common/SerialPort.i: common/SerialPort.cpp.i
@@ -387,6 +413,9 @@ common/SerialPort.i: common/SerialPort.cpp.i
 # target to preprocess a source file
 common/SerialPort.cpp.i:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/RAM.dir/build.make CMakeFiles/RAM.dir/common/SerialPort.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/mixer.dir/build.make CMakeFiles/mixer.dir/common/SerialPort.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/scale.dir/build.make CMakeFiles/scale.dir/common/SerialPort.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/power.dir/build.make CMakeFiles/power.dir/common/SerialPort.cpp.i
 .PHONY : common/SerialPort.cpp.i
 
 common/SerialPort.s: common/SerialPort.cpp.s
@@ -395,6 +424,9 @@ common/SerialPort.s: common/SerialPort.cpp.s
 # target to generate assembly for a file
 common/SerialPort.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/RAM.dir/build.make CMakeFiles/RAM.dir/common/SerialPort.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/mixer.dir/build.make CMakeFiles/mixer.dir/common/SerialPort.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/scale.dir/build.make CMakeFiles/scale.dir/common/SerialPort.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/power.dir/build.make CMakeFiles/power.dir/common/SerialPort.cpp.s
 .PHONY : common/SerialPort.cpp.s
 
 # Help Target
@@ -409,13 +441,15 @@ help:
 	@echo "... mixer"
 	@echo "... power"
 	@echo "... scale"
-	@echo "... vaccum"
 	@echo "... Mixer/main.o"
 	@echo "... Mixer/main.i"
 	@echo "... Mixer/main.s"
 	@echo "... PowerMeter/main.o"
 	@echo "... PowerMeter/main.i"
 	@echo "... PowerMeter/main.s"
+	@echo "... PowerMeter/modbus.o"
+	@echo "... PowerMeter/modbus.i"
+	@echo "... PowerMeter/modbus.s"
 	@echo "... RAM/main.o"
 	@echo "... RAM/main.i"
 	@echo "... RAM/main.s"
@@ -425,12 +459,12 @@ help:
 	@echo "... Scale/main.o"
 	@echo "... Scale/main.i"
 	@echo "... Scale/main.s"
-	@echo "... Vaccum/main.o"
-	@echo "... Vaccum/main.i"
-	@echo "... Vaccum/main.s"
 	@echo "... common/Keyboard.o"
 	@echo "... common/Keyboard.i"
 	@echo "... common/Keyboard.s"
+	@echo "... common/MQTTClient.o"
+	@echo "... common/MQTTClient.i"
+	@echo "... common/MQTTClient.s"
 	@echo "... common/Panneau.o"
 	@echo "... common/Panneau.i"
 	@echo "... common/Panneau.s"
