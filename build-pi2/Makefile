@@ -312,6 +312,33 @@ Scale/main.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/scale.dir/build.make CMakeFiles/scale.dir/Scale/main.cpp.s
 .PHONY : Scale/main.cpp.s
 
+Scale/scale.o: Scale/scale.cpp.o
+.PHONY : Scale/scale.o
+
+# target to build an object file
+Scale/scale.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/mixer.dir/build.make CMakeFiles/mixer.dir/Scale/scale.cpp.o
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/scale.dir/build.make CMakeFiles/scale.dir/Scale/scale.cpp.o
+.PHONY : Scale/scale.cpp.o
+
+Scale/scale.i: Scale/scale.cpp.i
+.PHONY : Scale/scale.i
+
+# target to preprocess a source file
+Scale/scale.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/mixer.dir/build.make CMakeFiles/mixer.dir/Scale/scale.cpp.i
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/scale.dir/build.make CMakeFiles/scale.dir/Scale/scale.cpp.i
+.PHONY : Scale/scale.cpp.i
+
+Scale/scale.s: Scale/scale.cpp.s
+.PHONY : Scale/scale.s
+
+# target to generate assembly for a file
+Scale/scale.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/mixer.dir/build.make CMakeFiles/mixer.dir/Scale/scale.cpp.s
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/scale.dir/build.make CMakeFiles/scale.dir/Scale/scale.cpp.s
+.PHONY : Scale/scale.cpp.s
+
 common/Keyboard.o: common/Keyboard.cpp.o
 .PHONY : common/Keyboard.o
 
@@ -459,6 +486,9 @@ help:
 	@echo "... Scale/main.o"
 	@echo "... Scale/main.i"
 	@echo "... Scale/main.s"
+	@echo "... Scale/scale.o"
+	@echo "... Scale/scale.i"
+	@echo "... Scale/scale.s"
 	@echo "... common/Keyboard.o"
 	@echo "... common/Keyboard.i"
 	@echo "... common/Keyboard.s"

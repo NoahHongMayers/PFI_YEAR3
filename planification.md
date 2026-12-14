@@ -11,28 +11,31 @@
 +---------------------------------------------|             |          |             |                      |
 | Implement keyboard functionality            |             |          |             |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
-| Implement Scale functionality and test      | Nov 30      | A faire  |             |                      |
+| Implement Scale functionality and test      | Nov 30      | DONE     |   09 Dec    |                      |
 | communication                               |             |          |             |                      |
 +---------------------------------------------|-------------+----------+-------------+----------------------+
-| Implement Power Meter and test              | Nov 30      | DONE     |    07 Dec   |                      |
+| Implement Power Meter and test              | Nov 30      | DONE     |   07 Dec    |                      |
 | communication                               |             |          |             |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
-| Implement RAM basic functionality           | Nov 30      | DONE     |    Nov 23   |                      |
+| Implement RAM basic functionality           | Nov 30      | DONE     |   Nov 23    |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
-| Implement PID                               | Dec 03      | DONE     |    Nov 23   |                      |
+| Implement PID                               | Dec 03      | DONE     |   Nov 23    |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
-| Implement Mixer and test communication      | Dec 07      | A faire  |             |                      |
+| Implement Mixer and test communication      | Dec 07      | DONE     |   09 Dec    |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
-| Implement Website Alarms                    |             | A faire  |             |                      |
+| Implement Website Alarms                    |   ---       | DONE     |   09 Dec    | Only Water Bassins+---------------------------------------------+-------------+----------+-------------+----------------------+
+| Implement Website Camera                    |   ---       | DONE     |   09 Dec    |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
-| Implement Website Camera                    |             | A faire  |             |                      |
+| Implement Website Mixer                     |   ---       | A faire  |             |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
-| Implement Website Mixer                     |             | A faire  |             |                      |
+| Implement Website Journal                   |   ---       | A faire  |             |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
-| Implement Website Journal                   |             | A faire  |             |                      |
+| FINAL DEADLINE                              |             |          |  15 Dec     |                      |
 +---------------------------------------------+-------------+----------+-------------+----------------------+
-| FINAL DEADLINE                              |             |          |             |                      |
-+---------------------------------------------+-------------+----------+-------------+----------------------+
+
+MQTT mosquitto
+& "C:\Program Files\mosquitto\mosquitto.exe" -c "$env:USERPROFILE\ram.conf" -v //start broker
+notepad "$env:USERPROFILE\ram.conf" //edit broker config
 
 
 MODBUS FRAMES

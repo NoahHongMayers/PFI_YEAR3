@@ -90,7 +90,7 @@ int main()
     TimedAlarm largeOverflowAlarm;
     TimedAlarm smallOverflowAlarm;
 
-    MQTTClient::getInstance().connect("192.168.0.61", 1883); // broker --> "192.168.0.61", 1883
+    MQTTClient::getInstance().connect("172.17.15.182", 1883); // school --> "192.168.0.61", 1883 | home -->"172.17.15.182", 1883)
 
     // Independent PID controllers
     PID largePID(LARGE_P, LARGE_I, LARGE_D, 0.0, 100.0);
@@ -143,8 +143,8 @@ int main()
         panel.setColdWater(false);
         panel.setValve(Valve::LargeTank, 0);
         panel.setValve(Valve::SmallTank, 0);
-        panel.setValve(Valve::HotWater, 0);  // REVERSED HOT VALVE (ACTUAL: CLOSED = 100)
-        panel.setValve(Valve::ColdWater, 0); // REVERSED COLD VALVE (ACTUAL: CLOSED = 100)
+        panel.setValve(Valve::HotWater, 100);  // REVERSED HOT VALVE (ACTUAL: CLOSED = 100)
+        panel.setValve(Valve::ColdWater, 100); // REVERSED COLD VALVE (ACTUAL: CLOSED = 100)
 
         pumpOn = false;
         hotValveOpen = false;
@@ -163,7 +163,7 @@ int main()
         emergencyStopped = true;
     };
 
-    if (!panel.open("/tmp/ttyRAM")) //   "/tmp/ttyRAM" "/dev/ttyUSB0"
+    if (!panel.open("/dev/ttyUSB0")) //   "/tmp/ttyRAM" "/dev/ttyUSB0"
     {
         printf("Connection failed: %s\n", panel.lastError());
         return 1;
@@ -295,22 +295,22 @@ int main()
                 else if (command == "hot open" || command == "hopen")
                 {
                     if (panel.setValve(Valve::HotWater, 0))
-                        manualHotValve = 100; // REVERSED HOT VALVE (ACTUAL: OPEN = 0)
+                        manualHotValve = 0; // REVERSED HOT VALVE (ACTUAL: OPEN = 0)
                 }
                 else if (command == "hot close" || command == "hclose")
                 {
                     if (panel.setValve(Valve::HotWater, 100))
-                        manualHotValve = 0; // REVERSED HOT VALVE (ACTUAL: CLOSED = 100)
+                        manualHotValve = 100; // REVERSED HOT VALVE (ACTUAL: CLOSED = 100)
                 }
                 else if (command == "cold open" || command == "copen")
                 {
                     if (panel.setValve(Valve::ColdWater, 0))
-                        manualColdValve = 100; // REVERSED COLD VALVE (ACTUAL: OPEN = 0)
+                        manualColdValve = 0; // REVERSED COLD VALVE (ACTUAL: OPEN = 0)
                 }
                 else if (command == "cold close" || command == "cclose")
                 {
                     if (panel.setValve(Valve::ColdWater, 100))
-                        manualColdValve = 0; // REVERSED COLD VALVE (ACTUAL: CLOSED = 100)
+                        manualColdValve = 100; // REVERSED COLD VALVE (ACTUAL: CLOSED = 100)
                 }
                 else if (sscanf(command.c_str(), "large %lf", &manualPercent) == 1 || // store user entered percentage in reference
                          sscanf(command.c_str(), "lvalve %lf", &manualPercent) == 1)
@@ -330,15 +330,15 @@ int main()
                          sscanf(command.c_str(), "hvalve %lf", &manualPercent) == 1)
                 {
                     if (manualPercent >= 0.0 && manualPercent <= 100.0 &&
-                        panel.setValve(Valve::HotWater, (manualPercent))) // REVERSED HOT VALVE (ACTUAL: 100 - manualPercent)
-                        manualHotValve = (manualPercent);                 // REVERSED HOT VALVE (ACTUAL: 100 - manualPercent)
+                        panel.setValve(Valve::HotWater, (100 - manualPercent))) // REVERSED HOT VALVE (ACTUAL: 100 - manualPercent)
+                        manualHotValve = (100 - manualPercent);                 // REVERSED HOT VALVE (ACTUAL: 100 - manualPercent)
                 }
                 else if (sscanf(command.c_str(), "cold %lf", &manualPercent) == 1 ||
                          sscanf(command.c_str(), "cvalve %lf", &manualPercent) == 1)
                 {
                     if (manualPercent >= 0.0 && manualPercent <= 100.0 &&
-                        panel.setValve(Valve::ColdWater, (manualPercent))) // REVERSED COLD VALVE (ACTUAL: 100 - manualPercent)
-                        manualColdValve = (manualPercent);                 // REVERSED COLD VALVE (ACTUAL: 100 - manualPercent)
+                        panel.setValve(Valve::ColdWater, (100 - manualPercent))) // REVERSED COLD VALVE (ACTUAL: 100 - manualPercent)
+                        manualColdValve = (100 - manualPercent);                 // REVERSED COLD VALVE (ACTUAL: 100 - manualPercent)
                 }
             }
             else if (sscanf(command.c_str(), "Lpid %lf", &newTarget) == 1)
@@ -416,19 +416,30 @@ int main()
             {
                 mqtt.resetPublishedValues();
             }
+            // RAM
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/NIVGB", std::to_string(static_cast<int>(largeLevel)));         // NIVG
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/NIVPB", std::to_string(static_cast<int>(smallLevel)));         // NIVPB
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/TMPPB", std::to_string(static_cast<int>(temperature)));        // TMPPB
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEGB", std::to_string(static_cast<int>(100 - largeValve))); // VALVEGB
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEPB", std::to_string(static_cast<int>(100 - smallValve))); // VALVEPB
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEEC", std::to_string(static_cast<int>(hotValve)));         // VALVEEC
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEEF", std::to_string(static_cast<int>(coldValve)));        // VALVEEF
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEEEC", hotValveOpen ? "on" : "off");                       // VALVEEEC
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEEEF", coldValveOpen ? "on" : "off");                      // VALVEEEF
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/POMPE", pumpOn ? "on" : "off");                                // POMPE
+            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/MODE", mode == Mode::Auto ? "auto" : "manuel");                // MODE
 
-            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/NIVGB", std::to_string(static_cast<int>(largeLevel)));   // NIVG
-            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/NIVPB", std::to_string(static_cast<int>(smallLevel)));   // NIVPB
-            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/TMPPB", std::to_string(static_cast<int>(temperature)));  // TMPPB
-            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEGB", std::to_string(static_cast<int>(largeValve))); // VALVEGB
-            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEPB", std::to_string(static_cast<int>(smallValve))); // VALVEPB
-            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEEC", std::to_string(static_cast<int>(hotValve)));   // VALVEEC
-            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEEF", std::to_string(static_cast<int>(coldValve)));  // VALVEEF
-            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEEEC", hotValveOpen ? "on" : "off");                 // VALVEEEC
-            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/VALVEEEF", coldValveOpen ? "on" : "off");                // VALVEEEF
-            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/POMPE", pumpOn ? "on" : "off");                          // POMPE
-            mqtt.publishIfChanged("RAM/PANNEAU/ETATS/MODE", mode == Mode::Auto ? "auto" : "manuel");          // MODE
+            // Large basin alarm settings
+            mqtt.publishIfChanged("RAM/ALARMES/ETATS/NIVLHGB", std::to_string(alarms.highLevelLimitGB));
+            mqtt.publishIfChanged("RAM/ALARMES/ETATS/TGNIVGB", std::to_string(alarms.TGGB));
+            mqtt.publishIfChanged("RAM/ALARMES/ETATS/TRNIVGB", std::to_string(alarms.TRGB));
 
+            // Small basin alarm settings
+            mqtt.publishIfChanged("RAM/ALARMES/ETATS/NIVLHPB", std::to_string(alarms.highLevelLimitPB));
+            mqtt.publishIfChanged("RAM/ALARMES/ETATS/TGNIVPB", std::to_string(alarms.TGPB));
+            mqtt.publishIfChanged("RAM/ALARMES/ETATS/TRNIVPB", std::to_string(alarms.TRPB));
+            
+            //Alarm states
             mqtt.publishAlarmWhenActive("RAM/ALARMES/ETATS/ALR_GB_OVF", largeOverflowAlarmActive);
             mqtt.publishAlarmWhenActive("RAM/ALARMES/ETATS/ALR_PB_OVF", smallOverflowAlarmActive);
             mqtt.publishAlarmWhenActive("RAM/ALARMES/ETATS/ALR_GB_NIV_MAX", largeMaximumAlarmActive);
@@ -469,8 +480,8 @@ int main()
                 {
                     panel.setHotWater(true);
                     panel.setColdWater(false);
-                    panel.setValve(Valve::HotWater, (temperatureValve)); // REVERSED HOT VALVE (ACTUAL: 100 - temperatureValve)
-                    panel.setValve(Valve::ColdWater, 0);                 // REVERSED COLD VALVE (ACTUAL: CLOSED = 100)
+                    panel.setValve(Valve::HotWater, (100 - temperatureValve)); // REVERSED HOT VALVE (ACTUAL: 100 - temperatureValve)
+                    panel.setValve(Valve::ColdWater, 100);                     // REVERSED COLD VALVE (ACTUAL: CLOSED = 100)
                     hotValveOpen = true;
                     coldValveOpen = false;
                 }
@@ -478,8 +489,8 @@ int main()
                 {
                     panel.setColdWater(true);
                     panel.setHotWater(false);
-                    panel.setValve(Valve::HotWater, 0);                   // REVERSED HOT VALVE (ACTUAL: CLOSED = 100)
-                    panel.setValve(Valve::ColdWater, (temperatureValve)); // REVERSED COLD VALVE (ACTUAL: 100 -temperatureValve)
+                    panel.setValve(Valve::HotWater, 100);                       // REVERSED HOT VALVE (ACTUAL: CLOSED = 100)
+                    panel.setValve(Valve::ColdWater, (100 - temperatureValve)); // REVERSED COLD VALVE (ACTUAL: 100 -temperatureValve)
                     hotValveOpen = false;
                     coldValveOpen = true;
                 }
@@ -487,8 +498,8 @@ int main()
                 {
                     panel.setHotWater(false);
                     panel.setColdWater(false);
-                    panel.setValve(Valve::HotWater, 0);  // REVERSED HOT VALVE (ACTUAL: CLOSED = 100)
-                    panel.setValve(Valve::ColdWater, 0); // REVERSED COLD VALVE (ACTUAL: CLOSED = 100)
+                    panel.setValve(Valve::HotWater, 100);  // REVERSED HOT VALVE (ACTUAL: CLOSED = 100)
+                    panel.setValve(Valve::ColdWater, 100); // REVERSED COLD VALVE (ACTUAL: CLOSED = 100)
                     hotValveOpen = false;
                     coldValveOpen = false;
                 }
@@ -543,14 +554,14 @@ int main()
         printf("| LARGE BASIN                          |\n");
         printf("| Tank Level:    %6.1f %%              |\n", readings.niveauGrosBassin);
         printf("| Valve Opening: %6.1f %%              |\n",
-               mode == Mode::Manual ? manualLargeValve : (largeValve)); // REVERSED LARGE VALVE (ACTUAL: 100 - largeValve)
+               mode == Mode::Manual ? manualLargeValve : (100 - largeValve)); // REVERSED LARGE VALVE (ACTUAL: 100 - largeValve)
         if (mode == Mode::Auto)
             printf("| PID Target:    %6.1f %%              |\n", largeTarget);
         printf("+--------------------------------------+\n");
         printf("| SMALL BASIN                          |\n");
         printf("| Tank Level:    %6.1f %%              |\n", readings.niveauPetitBassin);
         printf("| Valve Opening: %6.1f %%              |\n",
-               mode == Mode::Manual ? manualSmallValve : (smallValve)); // REVERSED SMALL VALVE (ACTUAL: 100 - smallValve)
+               mode == Mode::Manual ? manualSmallValve : (100 - smallValve)); // REVERSED SMALL VALVE (ACTUAL: 100 - smallValve)
         if (mode == Mode::Auto)
             printf("| PID Target:    %6.1f %%              |\n", smallTarget);
         printf("+--------------------------------------+\n");

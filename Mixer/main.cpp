@@ -66,9 +66,6 @@ bool writeMotorOn(SerialPort &serial, char motor)
     char response[32] = {};
 
     int n = mixerRequest(serial, command, response, sizeof(response));
-    printf("TX: %s\n", command);
-    printf("RX: %.*s\n", n > 0 ? n : 0, response);
-    printf("Bytes received: %d\n", n);
 
     if (n != 5)
         return false;
@@ -87,9 +84,6 @@ bool writeMotorOff(SerialPort &serial, char motor)
     char response[32] = {};
 
     int n = mixerRequest(serial, command, response, sizeof(response));
-    printf("TX: %s\n", command);
-    printf("RX: %.*s\n", n > 0 ? n : 0, response);
-    printf("Bytes received: %d\n", n);
 
     if (n != 5)
         return false;
@@ -105,9 +99,7 @@ bool readMotors(SerialPort &serial, MixerReading &reading)
     char response[32] = {};
 
     int n = mixerRequest(serial, "<ME>", response, sizeof(response));
-    printf("TX: %s\n", "<ME>");
-    printf("RX: %.*s\n", n > 0 ? n : 0, response);
-    printf("Bytes received: %d\n", n);
+
 
     // Validate the length
     if (n != 7)
@@ -147,14 +139,9 @@ bool stopAllMotors(SerialPort &serial)
 int main() //==================================== [ MAIN ]======================================
 {
     SerialPort mixerSerial;
-    SerialPort scaleSerial;
+
     MQTTClient::getInstance().connect("172.17.15.182", 1883);
 
-    if (!scaleSerial.open("/dev/ttyUSB1", 9600, 'E', 7))
-    {
-        printf("Failed to open scale port\n");
-        return 1;
-    }
     if (!mixerSerial.open("/dev/ttyUSB0", 9600, 'N', 8))
     {
         printf("Failed to open mixer port\n");
@@ -185,6 +172,7 @@ int main() //==================================== [ MAIN ]======================
     double targetWeight = 0;
 
     bool motorStarted = false;
+    bool compensate = false;
 
     ScaleReading scaleReadValues = {}; // struct to store readings
     std::vector<Recipe> recipes;
@@ -316,7 +304,7 @@ int main() //==================================== [ MAIN ]======================
                     printf("Weight B: %.2f\n", weight2);
                     printf("Weight C: %.2f\n", weight3);
 
-                    recipes.push_back({weight1, weight2, weight3}); // add recipe to vector array
+                    recipes.push_back({weight1 / 1000, weight2 / 1000, weight3 / 1000}); // add recipe to vector array
 
                     printf("Recipe Added to Queue");
                 }
@@ -355,16 +343,13 @@ int main() //==================================== [ MAIN ]======================
             message = "Communication error";
         }
 
-        bool scaleReadOk = readScale(scaleSerial, scaleReadValues); // read the scale
+        //==============[ MIXER STATE MACHINE ]====================
 
-        if (scaleReadOk)
-        {
-            currentWeight = scaleReadValues.weight;
-        }
+        currentWeight = MQTTClient::getInstance().getWeight();
 
         if (mode == Mode::Auto && !emergencyStopped)
         {
-            if (recipeState != RecipeState::Idle && (!scaleReadOk || scaleReadValues.overload || !mixerReadOk))
+            if (recipeState != RecipeState::Idle && (scaleReadValues.overload || !mixerReadOk))
             {
                 stopAllMotors(mixerSerial);
                 emergencyStopped = true;
@@ -384,7 +369,16 @@ int main() //==================================== [ MAIN ]======================
 
                     if (!motorStarted)
                     {
-                        targetWeight = currentWeight + currentRecipe.weight1;
+                        if (currentRecipe.weight1 <= 0.05)
+                        {
+                            targetWeight = currentWeight + currentRecipe.weight1;
+                            compensate = false;
+                        }
+                        else
+                        {
+                            targetWeight = currentWeight + currentRecipe.weight1 - 0.05;
+                            compensate = true;
+                        }
 
                         motorStarted = writeMotorOn(mixerSerial, 'A');
 
@@ -410,7 +404,16 @@ int main() //==================================== [ MAIN ]======================
 
                     if (!motorStarted)
                     {
-                        targetWeight = currentWeight + currentRecipe.weight2;
+                        if (currentRecipe.weight2 <= 0.05)
+                        {
+                            targetWeight = currentWeight + currentRecipe.weight2;
+                            compensate = false;
+                        }
+                        else
+                        {
+                            targetWeight = currentWeight + currentRecipe.weight2 - 0.05;
+                            compensate = true;
+                        }
 
                         motorStarted = writeMotorOn(mixerSerial, 'B');
 
@@ -436,7 +439,16 @@ int main() //==================================== [ MAIN ]======================
 
                     if (!motorStarted)
                     {
-                        targetWeight = currentWeight + currentRecipe.weight3;
+                        if (currentRecipe.weight3 <= 0.05)
+                        {
+                            targetWeight = currentWeight + currentRecipe.weight3;
+                            compensate = false;
+                        }
+                        else
+                        {
+                            targetWeight = currentWeight + currentRecipe.weight3 - 0.05;
+                            compensate = true;
+                        }
 
                         motorStarted = writeMotorOn(mixerSerial, 'C');
 
@@ -488,6 +500,7 @@ int main() //==================================== [ MAIN ]======================
         mqtt.publishIfChanged("RAM/MELANGEUR/ETATS/MOTB", !mixerReadOk ? "unknown" : (reading.motorB ? "on" : "off"));
         mqtt.publishIfChanged("RAM/MELANGEUR/ETATS/MOTC", !mixerReadOk ? "unknown" : (reading.motorC ? "on" : "off"));
         mqtt.publishIfChanged("RAM/MELANGEUR/ETATS/RECETTESTATUT", recipeState == RecipeState::Idle || recipeState == RecipeState::Finished ? "FINISHED" : "PROCESSING");
+        mqtt.publishIfChanged("RAM/MELANGEUR/ETATS/MODE", mode == Mode::Auto ? "auto" : "manuel");
         // ==================== TERMINAL UI ====================
 
         printf("\033[1;1H");
@@ -536,7 +549,10 @@ int main() //==================================== [ MAIN ]======================
             printf("| go                                   |\n");
             printf("| Recipes queued: %-20zu |\n", recipes.size());
             printf("Current weight: %.2f\033[K\n", currentWeight);
-            printf("Target weight:  %.2f\033[K\n", targetWeight);
+            if (compensate)
+                printf("Target weight:  %.2f\033[K\n", targetWeight + 0.05);
+            else
+                printf("Target weight:  %.2f\033[K\n", targetWeight);
         }
 
         printf("+--------------------------------------+\n");
@@ -560,7 +576,6 @@ int main() //==================================== [ MAIN ]======================
     bool stopOk = stopAllMotors(mixerSerial);
 
     mixerSerial.close();
-    scaleSerial.close();
 
     printf("\033[?25h");   // Show cursor
     printf("\033[?1049l"); // Restore terminal

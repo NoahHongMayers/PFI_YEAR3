@@ -41,6 +41,8 @@ private:
 
     AlarmSettings alarms{};
 
+    float weight;
+
 public:
     static MQTTClient &getInstance();
 
@@ -67,6 +69,8 @@ public:
     void resetPublishedValues();
 
     bool requestRecieved();
+
+    float getWeight();
 };
 
 #endif

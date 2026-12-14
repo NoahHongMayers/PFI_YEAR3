@@ -39,6 +39,7 @@ void MQTTClient::onConnect(struct mosquitto *mosq, void *obj, int rc)
         mosquitto_subscribe(mosq, nullptr, "RAM/ALARMES/CMD/#", 1);
         mosquitto_subscribe(mosq, nullptr, "RAM/ALARMES/ETATS/#", 1);
         mosquitto_subscribe(mosq, nullptr, "RAM/ASPIRATEUR/CMD/#", 1);
+        mosquitto_subscribe(mosq, nullptr, "RAM/BALANCE/ETATS/POIDS", 1);
     }
 }
 
@@ -175,7 +176,41 @@ void MQTTClient::onMessage(struct mosquitto *mosq,
         if (message == "ACK")
             mqtt->alarms.powermeterLossAck = true;
     }
-
+    //==================[ MIXER ]===================================
+    else if (topic == "RAM/MELANGEUR/CMD/MODE")
+    {
+        mqtt->commands.push(message);
+    }
+    else if (topic == "RAM/MELANGEUR/CMD/MOTA")
+    {
+        mqtt->commands.push("motorA " + message);
+    }
+    else if (topic == "RAM/MELANGEUR/CMD/MOTB")
+    {
+        mqtt->commands.push("motorB " + message);
+    }
+    else if (topic == "RAM/MELANGEUR/CMD/MOTC")
+    {
+        mqtt->commands.push("motorC " + message);
+    }
+    else if (topic == "RAM/MELANGEUR/CMD/RECETTE")
+    {
+        mqtt->commands.push("recipe " + message);
+    }
+    else if (topic == "RAM/MELANGEUR/CMD/RECETTEGO")
+    {
+        if (message == "go")
+            mqtt->commands.push("go");
+        else if (message == "stop")
+            mqtt->commands.push("stop");
+        else if (message == "flush")
+            mqtt->commands.push("flush");
+    }
+    //===============[ SCALE READS ]==================
+    else if (topic == "RAM/BALANCE/ETATS/POIDS")
+    {
+        mqtt->weight = std::stof(message);
+    }
     //==================[ALARM NEW SETTINGS FLAG]=======================
     if (topic.find("RAM/ALARMES/CMD/") == 0 || (topic.find("RAM/ALARMES/ETATS/") == 0 && message == "ACK"))
     {
@@ -204,6 +239,43 @@ bool MQTTClient::getCommand(std::string &command)
     return true;
 }
 
+void MQTTClient::publishIfChanged(const std::string &topic,
+                                  const std::string &value)
+{
+    auto lastValue = lastPublishedValues.find(topic);
+
+    if (lastValue == lastPublishedValues.end() ||
+        lastValue->second != value)
+    {
+        if (publish(topic, value))
+        {
+            lastPublishedValues[topic] = value;
+        }
+    }
+}
+
+void MQTTClient::publishAlarmWhenActive(const std::string &topic, bool active)
+{
+    if (!active)
+    {
+        lastPublishedValues.erase(topic);
+        return;
+    }
+
+    if (lastPublishedValues.find(topic) == lastPublishedValues.end())
+    {
+        if (publish(topic, "ON", true))
+        {
+            lastPublishedValues[topic] = "ON";
+        }
+    }
+}
+
+void MQTTClient::resetPublishedValues()
+{
+    lastPublishedValues.clear();
+}
+
 bool MQTTClient::requestRecieved()
 {
     bool currentFlagState = requestFlag;
@@ -228,4 +300,9 @@ bool MQTTClient::getAlarms(AlarmSettings &settings)
     alarms.powermeterLossAck = false;
 
     return true;
+}
+
+float MQTTClient::getWeight()
+{
+    return weight;
 }
