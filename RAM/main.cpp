@@ -11,16 +11,16 @@
 #include <csignal>
 
 #define LARGE_P 4
-#define LARGE_I 1
+#define LARGE_I 0.5
 #define LARGE_D 1
 
-#define SMALL_P 2.5
+#define SMALL_P 2
 #define SMALL_I 0.25
 #define SMALL_D 0
 
-volatile std::sig_atomic_t stopRequested = 0;
+volatile std::sig_atomic_t stopRequested = 0; // Ctr+C handler state
 
-struct TimedAlarm
+struct TimedAlarm // alarm state machine
 {
     enum class State
     {
@@ -39,6 +39,9 @@ struct TimedAlarm
 
         if (!highLevel)
         {
+            if (state == State::Active && !ack)
+                return;
+
             state = State::Normal;
             return;
         }
@@ -134,6 +137,9 @@ int main()
     bool emergencyStopped = false;
     bool temperatureTargetConfigured = false;
 
+    double displayLargeTarget = 0;
+    double displaySmallTarget = 0;
+
     std::signal(SIGINT, signalHandler); // Handle Ctrl+C to stop the programsudo
 
     auto emergencyStop = [&]()
@@ -155,6 +161,8 @@ int main()
         manualColdValve = 0.0;
         largeTarget = 0.0;
         smallTarget = 0.0;
+        displayLargeTarget = 0.0;
+        displaySmallTarget = 0.0;
         temperatureTarget = 0.0;
         temperatureTargetConfigured = false;
         largePID.reset();
@@ -184,13 +192,11 @@ int main()
         MQTTClient::getInstance().update();
         std::string command;
 
-        MQTTClient::getInstance().getAlarms(alarms); // updates alarms if new settings are received via MQTT
-
         if (keyboard.getCommand(command) || MQTTClient::getInstance().getCommand(command))
         {
             double newTarget, newTemperatureTarget;
 
-            if (command.empty())
+            if (command.empty() || command == "stop") // emtpy command or stop = emergency stop
             {
                 emergencyStop();
             }
@@ -344,12 +350,34 @@ int main()
             else if (sscanf(command.c_str(), "Lpid %lf", &newTarget) == 1)
             {
                 if (newTarget >= 0.0 && newTarget <= 100.0)
-                    largeTarget = newTarget;
+                {
+                    if (newTarget == 100)
+                    {
+                        largeTarget = 99;
+                        displayLargeTarget = 100;
+                    }
+                    else
+                    {
+                        largeTarget = newTarget;
+                        displayLargeTarget = largeTarget;
+                    }
+                }
             }
             else if (sscanf(command.c_str(), "Spid %lf", &newTarget) == 1)
             {
                 if (newTarget >= 0.0 && newTarget <= 100.0)
-                    smallTarget = newTarget;
+                {
+                    if (newTarget == 100)
+                    {
+                        smallTarget = 99;
+                        displaySmallTarget = 100;
+                    }
+                    else
+                    {
+                        smallTarget = newTarget;
+                        displaySmallTarget = smallTarget;
+                    }
+                }
             }
             else if (sscanf(command.c_str(), "Tpid %lf", &newTemperatureTarget) == 1)
             {
@@ -384,12 +412,14 @@ int main()
             hotValve = readings.ouvertureValve[0];
             coldValve = readings.ouvertureValve[3];
 
+            MQTTClient::getInstance().getAlarms(alarms); // updates alarms if new settings are received via MQTT (fetch)
+
             //========================[ OVERFLOW ALARMS]======================
             // Physical overflow sensors
             largeOverflow = readings.debordementGrosBassin;
             smallOverflow = readings.debordementPetitBassin;
             // Overflow alarms (immediate triggering)
-            largeOverflowAlarm.update(largeOverflow, 0, alarms.TRGB, alarms.largeOverflowACK);
+            largeOverflowAlarm.update(largeOverflow, 0, alarms.TRGB, alarms.largeOverflowACK); //(use)
             smallOverflowAlarm.update(smallOverflow, 0, alarms.TRPB, alarms.smallOverflowACK);
 
             //========================[ MAXIMUM ALARMS]======================
@@ -404,7 +434,7 @@ int main()
             smallOverflowAlarmActive = smallOverflowAlarm.isAlarmActive();
 
             // Reset ACK flags
-            alarms.largeMaximumAck = false;
+            alarms.largeMaximumAck = false; //(clear ACK)
             alarms.smallMaximumAck = false;
             alarms.largeOverflowACK = false;
             alarms.smallOverflowACK = false;
@@ -438,8 +468,8 @@ int main()
             mqtt.publishIfChanged("RAM/ALARMES/ETATS/NIVLHPB", std::to_string(alarms.highLevelLimitPB));
             mqtt.publishIfChanged("RAM/ALARMES/ETATS/TGNIVPB", std::to_string(alarms.TGPB));
             mqtt.publishIfChanged("RAM/ALARMES/ETATS/TRNIVPB", std::to_string(alarms.TRPB));
-            
-            //Alarm states
+
+            // Alarm states
             mqtt.publishAlarmWhenActive("RAM/ALARMES/ETATS/ALR_GB_OVF", largeOverflowAlarmActive);
             mqtt.publishAlarmWhenActive("RAM/ALARMES/ETATS/ALR_PB_OVF", smallOverflowAlarmActive);
             mqtt.publishAlarmWhenActive("RAM/ALARMES/ETATS/ALR_GB_NIV_MAX", largeMaximumAlarmActive);
@@ -490,7 +520,7 @@ int main()
                     panel.setColdWater(true);
                     panel.setHotWater(false);
                     panel.setValve(Valve::HotWater, 100);                       // REVERSED HOT VALVE (ACTUAL: CLOSED = 100)
-                    panel.setValve(Valve::ColdWater, (100 - temperatureValve)); // REVERSED COLD VALVE (ACTUAL: 100 -temperatureValve)
+                    panel.setValve(Valve::ColdWater, (100 + temperatureValve)); // REVERSED COLD VALVE (ACTUAL: 100 + temperatureValve)
                     hotValveOpen = false;
                     coldValveOpen = true;
                 }
@@ -554,16 +584,15 @@ int main()
         printf("| LARGE BASIN                          |\n");
         printf("| Tank Level:    %6.1f %%              |\n", readings.niveauGrosBassin);
         printf("| Valve Opening: %6.1f %%              |\n",
-               mode == Mode::Manual ? manualLargeValve : (100 - largeValve)); // REVERSED LARGE VALVE (ACTUAL: 100 - largeValve)
+               mode == Mode::Manual ? manualLargeValve : largeValve);
         if (mode == Mode::Auto)
-            printf("| PID Target:    %6.1f %%              |\n", largeTarget);
+            printf("| PID Target:    %6.1f %%              |\n", displayLargeTarget);
         printf("+--------------------------------------+\n");
         printf("| SMALL BASIN                          |\n");
         printf("| Tank Level:    %6.1f %%              |\n", readings.niveauPetitBassin);
         printf("| Valve Opening: %6.1f %%              |\n",
-               mode == Mode::Manual ? manualSmallValve : (100 - smallValve)); // REVERSED SMALL VALVE (ACTUAL: 100 - smallValve)
-        if (mode == Mode::Auto)
-            printf("| PID Target:    %6.1f %%              |\n", smallTarget);
+               mode == Mode::Manual ? manualSmallValve : smallValve);
+        printf("| PID Target:    %6.1f %%              |\n", displaySmallTarget);
         printf("+--------------------------------------+\n");
         printf("| TEMPERATURE                          |\n");
         printf("| Small Temp Basin:   %6.1f C         |\n", readings.temperaturePetitBassin);

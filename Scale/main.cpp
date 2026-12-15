@@ -71,29 +71,84 @@
 // 4-6     0x70    Protocol bits
 // 7       0x80    Parity
 
+struct TimedAlarm // alarm state machine
+{
+    enum class State
+    {
+        Normal,
+        WaitingTG,
+        Active,
+        WaitingTR
+    };
+
+    State state = State::Normal;
+    std::chrono::steady_clock::time_point start;
+
+    void update(bool highLevel, float TG, float TR, bool ack)
+    {
+        auto now = std::chrono::steady_clock::now();
+
+        if (!highLevel)
+        {
+            state = State::Normal;
+            return;
+        }
+
+        if (state == State::Normal)
+        {
+            start = now;
+            state = State::WaitingTG;
+        }
+
+        if (state == State::Active && ack)
+        {
+            start = now;
+            state = State::WaitingTR;
+            return;
+        }
+
+        double elapsed =
+            std::chrono::duration<double>(now - start).count();
+
+        if (state == State::WaitingTG && elapsed >= TG)
+            state = State::Active;
+
+        else if (state == State::WaitingTR && elapsed >= TR)
+            state = State::Active;
+    }
+
+    bool isAlarmActive() const
+    {
+        return state == State::Active;
+    }
+};
 
 int main()
 {
     SerialPort port;
     MQTTClient::getInstance().connect("172.17.15.182", 1883); // broker --> "192.168.0.61", 1883
 
-
     if (!port.open("/dev/ttyUSB0", 9600, 'E', 7)) // 9600 bauds, even parity, 7 data bits, 1 stop bit by default
     {
         printf("Connection failed: %s\n", port.lastError());
         return 1;
     }
-
     printf("Serial port opened successfully\n");
 
-    ScaleReading readValues;//structure to store readValuess
+    TimedAlarm scaleLossAlarm;
+    AlarmSettings alarmSettings;
+    auto lastValidReading = std::chrono::steady_clock::now();
+    const auto scaleTimeout = std::chrono::seconds(3);
+
+    ScaleReading readValues; // structure to store readValuess
 
     MQTTClient &mqtt = MQTTClient::getInstance();
     while (true)
     {
         mqtt.update();
-        if (readScale(port, readValues))
+        if (readScale(port, readValues)) // read scale
         {
+            lastValidReading = std::chrono::steady_clock::now();
             printf("\033[H\033[J"); // Clear terminal
 
             printf("\033[36m");
@@ -127,14 +182,26 @@ int main()
             printf("  Ctrl+C to exit\n");
 
             fflush(stdout);
-
-            if(mqtt.requestRecieved())
-            {
-                mqtt.resetPublishedValues();
-            }
-            mqtt.publishIfChanged("RAM/BALANCE/ETATS/POIDS", std::to_string(readValues.weight));
-            mqtt.publishIfChanged("RAM/BALANCE/ETATS/TARE", std::to_string(readValues.tare));
-            mqtt.publishIfChanged("RAM/BALANCE/ETATS/UNITE", readValues.unit);
         }
+        // alarm condition
+        const bool powerLost = std::chrono::steady_clock::now() - lastValidReading >= scaleTimeout;
+
+        mqtt.getAlarms(alarmSettings); // fetch ACK
+
+        scaleLossAlarm.update(powerLost, 0.0f, 3.0f, alarmSettings.scaleLossAck); // use ACK
+        bool scaleLossAlarmActive = scaleLossAlarm.isAlarmActive();
+
+        alarmSettings.scaleLossAck = false; // clear ACK
+
+        if (mqtt.requestRecieved())
+        {
+            mqtt.resetPublishedValues();
+        }
+
+        mqtt.publishAlarmWhenActive("RAM/ALARMES/ETATS/ALR_CNX_BAL", scaleLossAlarmActive); // alarm
+
+        mqtt.publishIfChanged("RAM/BALANCE/ETATS/POIDS", std::to_string(readValues.weight));
+        mqtt.publishIfChanged("RAM/BALANCE/ETATS/TARE", std::to_string(readValues.tare));
+        mqtt.publishIfChanged("RAM/BALANCE/ETATS/UNITE", readValues.unit);
     }
 }

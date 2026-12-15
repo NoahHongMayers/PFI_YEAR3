@@ -118,6 +118,10 @@ void MQTTClient::onMessage(struct mosquitto *mosq,
         else if (message == "off")
             mqtt->commands.push("pump off");
     }
+    
+    else if (topic == "RAM/PANNEAU/CMD/STOP")
+        mqtt->commands.push("stop");
+    
 
     //==================[ALARM SETUP]=======================
     else if (topic == "RAM/ALARMES/CMD/NIVLHGB")
@@ -234,7 +238,7 @@ bool MQTTClient::getCommand(std::string &command)
         return false;
 
     command = commands.front();
-    commands.pop();
+    commands.pop();//removes first in queue
 
     return true;
 }

@@ -40,12 +40,69 @@ std::string formatValue(float value)
     return buffer;
 }
 
+struct TimedAlarm // alarm state machine
+{
+    enum class State
+    {
+        Normal,
+        WaitingTG,
+        Active,
+        WaitingTR
+    };
+
+    State state = State::Normal;
+    std::chrono::steady_clock::time_point start;
+
+    void update(bool highLevel, float TG, float TR, bool ack)
+    {
+        auto now = std::chrono::steady_clock::now();
+
+        if (!highLevel)
+        {
+            state = State::Normal;
+            return;
+        }
+
+        if (state == State::Normal)
+        {
+            start = now;
+            state = State::WaitingTG;
+        }
+
+        if (state == State::Active && ack)
+        {
+            start = now;
+            state = State::WaitingTR;
+            return;
+        }
+
+        double elapsed =
+            std::chrono::duration<double>(now - start).count();
+
+        if (state == State::WaitingTG && elapsed >= TG)
+            state = State::Active;
+
+        else if (state == State::WaitingTR && elapsed >= TR)
+            state = State::Active;
+    }
+
+    bool isAlarmActive() const
+    {
+        return state == State::Active;
+    }
+};
+
 int main()
 {
 
     SerialPort port;
     Modbus modbus;
-    MQTTClient::getInstance().connect("192.168.0.61", 1883); // broker --> "192.168.0.61", 1883
+    MQTTClient::getInstance().connect("172.17.15.182", 1883); // broker --> "192.168.0.61", 1883
+
+    TimedAlarm powerLossAlarm;
+    AlarmSettings alarmSettings;
+    auto lastValidReading = std::chrono::steady_clock::now();
+    const auto powerTimeout = std::chrono::seconds(3);
 
     float Vab = 0, Van = 0, Vbn = 0;
     float Ia = 0, Ib = 0;
@@ -63,9 +120,9 @@ int main()
         {"Power factor", 0x030E, powerFactor, "", ""}    // 7
     };
 
-    const int meterId = 1;
+    const int meterId = 2;
 
-    if (!port.open("/tmp/ttyPower", 9600, 'N')) //   "/tmp/ttyPower" "/dev/ttyUSB0"
+    if (!port.open("/dev/ttyUSB0", 9600, 'N')) //   "/tmp/ttyPower" "/dev/ttyUSB0"
     {
         std::printf("Could not open meter: %s\n", port.lastError());
         return 1;
@@ -81,6 +138,7 @@ int main()
     }
 
     std::fflush(stdout);
+
     while (true)
     {
         for (std::size_t i = 0; i < std::size(readings); ++i)
@@ -89,17 +147,29 @@ int main()
             int row = 3 + static_cast<int>(i);
 
             bool ok = modbus.readMeter(port, meterId, reading.address, reading.value);
+            if (ok)
+                lastValidReading = std::chrono::steady_clock::now();
             displayValue(reading, row, ok, reading.value);
         }
+        // alarm condition
+        const bool powerLost = std::chrono::steady_clock::now() - lastValidReading >= powerTimeout;
 
         MQTTClient &mqtt = MQTTClient::getInstance();
-
         mqtt.update();
+
+        mqtt.getAlarms(alarmSettings); // fetch ACK
+
+        powerLossAlarm.update(powerLost, 0.0f, 3.0f, alarmSettings.powermeterLossAck); // use ACK
+        bool powerLossAlarmActive = powerLossAlarm.isAlarmActive();
+
+        alarmSettings.powermeterLossAck = false; // clear ACK
 
         if (mqtt.requestRecieved())
         {
             mqtt.resetPublishedValues(); // Clear last published values to force re-publishing all values
         }
+
+        mqtt.publishAlarmWhenActive("RAM/ALARMES/ETATS/ALR_CNX_POW", powerLossAlarmActive); // Alarm
 
         mqtt.publishIfChanged("RAM/POWERMETER/ETATS/VAN", formatValue(Van));        // VAN
         mqtt.publishIfChanged("RAM/POWERMETER/ETATS/VBN", formatValue(Vbn));        // VBN
